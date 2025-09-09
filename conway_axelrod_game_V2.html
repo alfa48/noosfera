@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guerra Celular - Conway vs Axelrod</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            gap: 20px;
+            padding: 15px;
+            overflow-x: auto;
+        }
+
+        .sidebar {
+            min-width: 320px;
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(15px);
+            border-radius: 20px;
+            padding: 20px;
+            height: fit-content;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+        }
+
+        .main-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            min-width: 650px;
+        }
+
+        .game-container {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(15px);
+            border-radius: 20px;
+            padding: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 2.2em;
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4, #45b7d1);
+            background-size: 200% 200%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: gradientShift 3s ease-in-out infinite;
+        }
+
+        @keyframes gradientShift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .team-setup {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .team-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 15px;
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .team-card.active {
+            border-color: rgba(255, 255, 255, 0.3);
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.1);
+        }
+
+        .team-card.team-a { border-left: 4px solid #ff6b6b; }
+        .team-card.team-b { border-left: 4px solid #4ecdc4; }
+
+        .team-name {
+            font-weight: bold;
+            font-size: 1.1em;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .team-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .team-a .team-indicator { background: #ff6b6b; }
+        .team-b .team-indicator { background: #4ecdc4; }
+
+        select, button, input {
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.9em;
+            background: rgba(255, 255, 255, 0.15);
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        select option {
+            background: #1a1a2e;
+            color: white;
+        }
+
+        button:hover {
+            background: rgba(255, 255, 255, 0.25);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .action-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .primary-btn {
+            background: linear-gradient(45deg, #ff6b6b, #ff8e8e);
+            font-weight: bold;
+        }
+
+        .secondary-btn {
+            background: linear-gradient(45deg, #4ecdc4, #7fdfdb);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(25, 20px);
+            grid-template-rows: repeat(20, 20px);
+            gap: 1px;
+            justify-content: center;
+            background: #000;
+            padding: 15px;
+            border-radius: 15px;
+            margin: 20px 0;
+            box-shadow: inset 0 0 30px rgba(0,0,0,0.5);
+        }
+
+        .cell {
+            width: 20px;
+            height: 20px;
+            border: 1px solid #333;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 8px;
+            font-weight: bold;
+        }
+
+        .cell.dead {
+            background-color: #1a1a1a;
+        }
+
+        .cell.team-a {
+            background: linear-gradient(45deg, #ff6b6b, #ff8e8e);
+            box-shadow: 0 0 8px rgba(255, 107, 107, 0.5);
+            color: white;
+        }
+
+        .cell.team-b {
+            background: linear-gradient(45deg, #4ecdc4, #7fdfdb);
+            box-shadow: 0 0 8px rgba(78, 205, 196, 0.5);
+            color: white;
+        }
+
+        .cell.frontline {
+            border: 2px solid gold;
+            animation: frontlinePulse 2s ease-in-out infinite;
+        }
+
+        @keyframes frontlinePulse {
+            0%, 100% { border-color: gold; box-shadow: 0 0 5px gold; }
+            50% { border-color: orange; box-shadow: 0 0 15px orange; }
+        }
+
+        .cell.saved {
+            animation: savedGlow 1s ease-in-out;
+        }
+
+        @keyframes savedGlow {
+            0% { box-shadow: 0 0 20px lime; }
+            100% { box-shadow: 0 0 5px currentColor; }
+        }
+
+        .cell.interacting {
+            animation: interact 0.8s ease-in-out;
+        }
+
+        @keyframes interact {
+            0% { transform: scale(1); }
+            25% { transform: scale(1.3) rotate(5deg); }
+            50% { transform: scale(1.1) rotate(-5deg); }
+            100% { transform: scale(1); }
+        }
+
+        .scoreboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .team-score {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 15px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .team-score.team-a {
+            border-left: 4px solid #ff6b6b;
+        }
+
+        .team-score.team-b {
+            border-left: 4px solid #4ecdc4;
+        }
+
+        .score-number {
+            font-size: 2em;
+            font-weight: bold;
+            margin: 5px 0;
+        }
+
+        .purchase-panel {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .generation-info {
+            text-align: center;
+            font-size: 1.3em;
+            margin: 15px 0;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .battle-log {
+            max-height: 180px;
+            overflow-y: auto;
+            background: rgba(0, 0, 0, 0.4);
+            padding: 10px;
+            border-radius: 10px;
+            font-size: 0.8em;
+            margin-top: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .battle-log::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .battle-log::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .battle-log::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 2px;
+        }
+
+        .achievements {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin: 10px 0;
+        }
+
+        .achievement {
+            background: linear-gradient(45deg, #ffd700, #ffed4e);
+            color: #333;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.7em;
+            font-weight: bold;
+            animation: achievementPop 0.5s ease-out;
+        }
+
+        @keyframes achievementPop {
+            0% { transform: scale(0); }
+            80% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .pattern-selector {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 8px;
+            margin: 10px 0;
+        }
+
+        .pattern-btn {
+            padding: 8px;
+            font-size: 0.8em;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .difficulty-selector {
+            display: flex;
+            gap: 5px;
+            margin: 10px 0;
+        }
+
+        .difficulty-btn {
+            flex: 1;
+            padding: 8px;
+            font-size: 0.8em;
+            border: 2px solid transparent;
+        }
+
+        .difficulty-btn.easy { background: linear-gradient(45deg, #4CAF50, #66BB6A); }
+        .difficulty-btn.normal { background: linear-gradient(45deg, #FF9800, #FFB74D); }
+        .difficulty-btn.hard { background: linear-gradient(45deg, #F44336, #EF5350); }
+
+        .difficulty-btn.active {
+            border-color: white;
+        }
+
+        .speed-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 10px 0;
+        }
+
+        .speed-slider {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.9);
+            color: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            border-left: 4px solid #4ecdc4;
+            transform: translateX(100%);
+            transition: transform 0.3s ease;
+            z-index: 1000;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .stats-mini {
+            display: flex;
+            gap: 15px;
+            font-size: 0.9em;
+            text-align: center;
+        }
+
+        .stats-mini div {
+            flex: 1;
+            padding: 8px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <h2>⚔️ Controle de Guerra</h2>
+        
+        <div class="team-setup">
+            <div class="team-card team-a active" data-team="a">
+                <div class="team-name">
+                    <span class="team-indicator"></span>
+                    Time Vermelho
+                </div>
+                <select id="strategyA">
+                    <option value="cooperate">🤝 Sempre Cooperar</option>
+                    <option value="defect">⚔️ Sempre Trair</option>
+                    <option value="tit-for-tat">🔄 Tit-for-Tat</option>
+                    <option value="grudger">😠 Rancoroso</option>
+                    <option value="random">🎲 Aleatória</option>
+                    <option value="adaptive">🧠 Adaptativa</option>
+                </select>
+            </div>
+            
+            <div class="team-card team-b" data-team="b">
+                <div class="team-name">
+                    <span class="team-indicator"></span>
+                    Time Azul
+                </div>
+                <select id="strategyB">
+                    <option value="cooperate">🤝 Sempre Cooperar</option>
+                    <option value="defect" selected>⚔️ Sempre Trair</option>
+                    <option value="tit-for-tat">🔄 Tit-for-Tat</option>
+                    <option value="grudger">😠 Rancoroso</option>
+                    <option value="random">🎲 Aleatória</option>
+                    <option value="adaptive">🧠 Adaptativa</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="difficulty-selector">
+            <button class="difficulty-btn easy" data-difficulty="easy">Fácil</button>
+            <button class="difficulty-btn normal active" data-difficulty="normal">Normal</button>
+            <button class="difficulty-btn hard" data-difficulty="hard">Difícil</button>
+        </div>
+
+        <div class="action-buttons">
+            <button class="primary-btn" onclick="startWar()">🚀 Iniciar Guerra</button>
+            <button class="secondary-btn" onclick="nextGeneration()">⏭️ Próxima Batalha</button>
+            <button onclick="autoPlay()">▶️ Auto Battle</button>
+            <button onclick="resetGame()">🔄 Reset</button>
+        </div>
+
+        <div class="pattern-selector">
+            <button class="pattern-btn" onclick="loadPattern('gliders')">✈️ Gliders</button>
+            <button class="pattern-btn" onclick="loadPattern('fortress')">🏰 Fortaleza</button>
+            <button class="pattern-btn" onclick="loadPattern('random')">🎲 Aleatório</button>
+        </div>
+
+        <div class="speed-control">
+            <span>Velocidade:</span>
+            <input type="range" class="speed-slider" id="speedSlider" min="100" max="2000" value="800">
+            <span id="speedValue">0.8s</span>
+        </div>
+
+        <div class="purchase-panel">
+            <h4>💰 Compra de Vidas</h4>
+            <div class="stats-mini">
+                <div>Time A<br><span id="savesA">0</span> salvas</div>
+                <div>Time B<br><span id="savesB">0</span> salvas</div>
+            </div>
+        </div>
+
+        <div class="generation-info">
+            <span>Geração: <strong id="generation">0</strong></span>
+            <span>Batalhas: <strong id="totalBattles">0</strong></span>
+        </div>
+
+        <div class="scoreboard">
+            <div class="team-score team-a">
+                <h3>🔴 Time A</h3>
+                <div class="score-number" id="scoreA">0</div>
+                <div>Células: <span id="cellsA">0</span></div>
+                <div class="achievements" id="achievementsA"></div>
+            </div>
+            <div class="team-score team-b">
+                <h3>🔵 Time B</h3>
+                <div class="score-number" id="scoreB">0</div>
+                <div>Células: <span id="cellsB">0</span></div>
+                <div class="achievements" id="achievementsB"></div>
+            </div>
+        </div>
+
+        <div class="battle-log" id="battleLog"></div>
+    </div>
+
+    <div class="main-area">
+        <div class="game-container">
+            <h1>⚔️ Guerra Celular ⚔️</h1>
+            
+            <div class="stats-mini">
+                <div>
+                    <strong>Frontlines</strong><br>
+                    A: <span id="frontlineA">0</span> | B: <span id="frontlineB">0</span>
+                </div>
+                <div>
+                    <strong>Territórios</strong><br>
+                    A: <span id="territoryA">0%</span> | B: <span id="territoryB">0%</span>
+                </div>
+                <div>
+                    <strong>Eficiência</strong><br>
+                    A: <span id="efficiencyA">0</span> | B: <span id="efficiencyB">0</span>
+                </div>
+            </div>
+
+            <div class="grid" id="gameGrid"></div>
+        </div>
+    </div>
+
+    <div class="notification" id="notification"></div>
+
+    <script>
+        const GRID_WIDTH = 25;
+        const GRID_HEIGHT = 20;
+        const INTERACTIONS_PER_GENERATION = 7;
+        const VON_NEUMANN = [[0,-1], [0,1], [-1,0], [1,0]]; // N, S, W, E
+        const MOORE = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]]; // 8 direções
+
+        let grid = [];
+        let generation = 0;
+        let totalBattles = 0;
+        let scores = { a: 0, b: 0 };
+        let saves = { a: 0, b: 0 };
+        let currentTeam = 'a';
+        let isPlaying = false;
+        let autoPlayInterval = null;
+        let difficulty = 'normal';
+        let achievements = { a: new Set(), b: new Set() };
+
+        // Estratégias avançadas
+        const strategies = {
+            cooperate: {
+                name: "Sempre Cooperar",
+                decide: () => true
+            },
+            defect: {
+                name: "Sempre Trair", 
+                decide: () => false
+            },
+            'tit-for-tat': {
+                name: "Tit-for-Tat",
+                decide: (history, opponent) => {
+                    if (history.length === 0) return true;
+                    return history[history.length - 1].opponentCooperated;
+                }
+            },
+            grudger: {
+                name: "Rancoroso",
+                decide: (history, opponent) => {
+                    return !history.some(h => !h.opponentCooperated);
+                }
+            },
+            random: {
+                name: "Aleatória",
+                decide: () => Math.random() > 0.5
+            },
+            adaptive: {
+                name: "Adaptativa",
+                decide: (history, opponent) => {
+                    if (history.length < 3) return true;
+                    
+                    let cooperatePoints = 0, defectPoints = 0;
+                    history.forEach(h => {
+                        if (h.myAction) cooperatePoints += h.myPoints;
+                        else defectPoints += h.myPoints;
+                    });
+                    
+                    return cooperatePoints >= defectPoints;
+                }
+            }
+        };
+
+        // Inicializar grid
+        function initGrid() {
+            const gridElement = document.getElementById('gameGrid');
+            gridElement.innerHTML = '';
+            
+            grid = [];
+            for (let y = 0; y < GRID_HEIGHT; y++) {
+                grid[y] = [];
+                for (let x = 0; x < GRID_WIDTH; x++) {
+                    const cell = {
+                        x, y,
+                        alive: false,
+                        team: null,
+                        element: null,
+                        isFrontline: false,
+                        battleHistory: {}
+                    };
+                    
+                    const cellElement = document.createElement('div');
+                    cellElement.className = 'cell dead';
+                    cellElement.addEventListener('click', () => toggleCell(x, y));
+                    
+                    cell.element = cellElement;
+                    grid[y][x] = cell;
+                    gridElement.appendChild(cellElement);
+                }
+            }
+            updateDisplay();
+        }
+
+        // Alternar estado da célula
+        function toggleCell(x, y) {
+            const cell = grid[y][x];
+            
+            if (cell.alive && cell.team === currentTeam) {
+                cell.alive = false;
+                cell.team = null;
+            } else if (!cell.alive) {
+                cell.alive = true;
+                cell.team = currentTeam;
+            } else {
+                cell.team = currentTeam;
+            }
+            
+            updateCellDisplay(cell);
+            updateStats();
+        }
+
+        // Atualizar display da célula
+        function updateCellDisplay(cell) {
+            const classes = ['cell'];
+            
+            if (cell.alive) {
+                classes.push(`team-${cell.team}`);
+                if (cell.isFrontline) {
+                    classes.push('frontline');
+                }
+                // Mostrar número de vizinhos inimigos
+                const enemies = getVonNeumannNeighbors(cell.x, cell.y)
+                    .filter(n => n.alive && n.team !== cell.team).length;
+                cell.element.textContent = enemies > 0 ? enemies : '';
+            } else {
+                classes.push('dead');
+                cell.element.textContent = '';
+            }
+            
+            cell.element.className = classes.join(' ');
+        }
+
+        // Obter vizinhos von Neumann (N, S, E, W)
+        function getVonNeumannNeighbors(x, y) {
+            return VON_NEUMANN.map(([dx, dy]) => {
+                const nx = x + dx, ny = y + dy;
+                return (nx >= 0 && nx < GRID_WIDTH && ny >= 0 && ny < GRID_HEIGHT) 
+                    ? grid[ny][nx] : null;
+            }).filter(Boolean);
+        }
+
+        // Obter vizinhos Moore (8 direções)
+        function getMooreNeighbors(x, y) {
+            return MOORE.map(([dx, dy]) => {
+                const nx = x + dx, ny = y + dy;
+                return (nx >= 0 && nx < GRID_WIDTH && ny >= 0 && ny < GRID_HEIGHT) 
+                    ? grid[ny][nx] : null;
+            }).filter(Boolean);
+        }
+
+        // Executar interações Axelrod
+        function executeAxelrodInteractions() {
+            const battlePairs = [];
+            
+            // Encontrar todos os pares inimigos adjacentes
+            for (let y = 0; y < GRID_HEIGHT; y++) {
+                for (let x = 0; x < GRID_WIDTH; x++) {
+                    const cell = grid[y][x];
+                    if (!cell.alive) continue;
+                    
+                    const vonNeumannNeighbors = getVonNeumannNeighbors(x, y);
+                    vonNeumannNeighbors.forEach(neighbor => {
+                        if (neighbor.alive && neighbor.team !== cell.team && cell.x < neighbor.x || cell.y < neighbor.y) {
+                            battlePairs.push([cell, neighbor]);
+                        }
+                    });
+                }
+            }
+
+            let totalInteractions = 0;
+            
+            // Executar 7 rodadas para cada par
+            battlePairs.forEach(([cell1, cell2]) => {
+                const pairKey = `${cell1.x},${cell1.y}-${cell2.x},${cell2.y}`;
+                const history1 = cell1.battleHistory[pairKey] || [];
+                const history2 = cell2.battleHistory[pairKey] || [];
+                
+                let totalPoints1 = 0, totalPoints2 = 0;
+                
+                for (let round = 0; round < INTERACTIONS_PER_GENERATION; round++) {
+                    const strategy1 = document.getElementById(`strategy${cell1.team.toUpperCase()}`).value;
+                    const strategy2 = document.getElementById(`strategy${cell2.team.toUpperCase()}`).value;
+                    
+                    const cooperate1 = strategies[strategy1].decide(history1, cell2);
+                    const cooperate2 = strategies[strategy2].decide(history2, cell1);
+                    
+                    let points1 = 0, points2 = 0;
+                    
+                    if (cooperate1 && cooperate2) {
+                        points1 = points2 = 3;
+                    } else if (cooperate1 && !cooperate2) {
+                        points1 = 0; points2 = 5;
+                    } else if (!cooperate1 && cooperate2) {
+                        points1 = 5; points2 = 0;
+                    } else {
+                        points1 = points2 = 1;
+                    }
+                    
+                    totalPoints1 += points1;
+                    totalPoints2 += points2;
+                    
+                    // Atualizar histórico para próxima rodada
+                    history1.push({
+                        myAction: cooperate1,
+                        opponentCooperated: cooperate2,
+                        myPoints: points1
+                    });
+                    history2.push({
+                        myAction: cooperate2,
+                        opponentCooperated: cooperate1,
+                        myPoints: points2
+                    });
+                }
+                
+                scores[cell1.team] += totalPoints1;
+                scores[cell2.team] += totalPoints2;
+                totalInteractions += INTERACTIONS_PER_GENERATION;
+                
+                // Animação visual
+                cell1.element.classList.add('interacting');
+                cell2.element.classList.add('interacting');
+                setTimeout(() => {
+                    cell1.element.classList.remove('interacting');
+                    cell2.element.classList.remove('interacting');
+                }, 800);
+                
+                logBattle(`⚔️ (${cell1.x},${cell1.y}) vs (${cell2.x},${cell2.y}): ${totalPoints1} vs ${totalPoints2} pts`);
+            });
+
+            totalBattles += totalInteractions;
+            return battlePairs.length;
+        }
+
+        // Identificar células na linha de frente
+        function identifyFrontlines() {
+            for (let y = 0; y < GRID_HEIGHT; y++) {
+                for (let x = 0; x < GRID_WIDTH; x++) {
+                    const cell = grid[y][x];
+                    if (cell.alive) {
+                        const enemies = getVonNeumannNeighbors(x, y)
+                            .filter(n => n.alive && n.team !== cell.team).length;
+                        cell.isFrontline = enemies > 0;
+                    } else {
+                        cell.isFrontline = false;
+                    }
+                }
+            }
+        }
+
+        // Aplicar regras de Conway com compra de vidas
+        function applyConwayWithLifePurchase() {
+            // 1. Calcular mudanças de Conway
+            const changes = [];
+            
+            for (let y = 0; y < GRID_HEIGHT; y++) {
+                for (let x = 0; x < GRID_WIDTH; x++) {
+                    const cell = grid[y][x];
+                    const neighbors = getMooreNeighbors(x, y);
+                    const liveNeighbors = neighbors.filter(n => n.alive).length;
+                    
+                    if (cell.alive) {
+                        if (liveNeighbors < 2 || liveNeighbors > 3) {
+                            changes.push({ x, y, type: 'death', team: cell.team });
+                        }
+                    } else {
+                        if (liveNeighbors === 3) {
+                            // Determinar time majoritário
+                            const teamCounts = { a: 0, b: 0 };
+                            neighbors.filter(n => n.alive).forEach(n => {
+                                teamCounts[n.team]++;
+                            });
+                            
+                            const newTeam = teamCounts.a > teamCounts.b ? 'a' : 'b';
+                            changes.push({ x, y, type: 'birth', team: newTeam });
+                        }
+                    }
+                }
+            }
+
+            // 2. Compra de vidas para cada time
+            const deaths = changes.filter(c => c.type === 'death');
+            const deathsByTeam = { a: [], b: [] };
+            
+            deaths.forEach(death => {
+                deathsByTeam[death.team].push(death);
+            });
+
+            const savedCells = { a: [], b: [] };
+            
+            ['a', 'b'].forEach(team => {
+                const teamDeaths = death

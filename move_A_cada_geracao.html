@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Estratégia Celular com Dilema do Prisioneiro</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a0a2a;
+            color: #e0e0ff;
+            padding: 20px;
+            min-height: 100vh;
+            text-align: center;
+            background-image:
+                radial-gradient(circle at 20% 30%, #001144 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, #220022 0%, transparent 50%);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            justify-content: center;
+        }
+
+        header {
+            width: 100%;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: rgba(0, 10, 40, 0.7);
+            border-radius: 12px;
+            border: 2px solid #4444ff;
+            box-shadow: 0 0 15px rgba(68, 68, 255, 0.4);
+        }
+
+        h1 {
+            font-size: 2.5em;
+            color: #44aaff;
+            text-shadow: 0 0 10px #44aaff;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            font-size: 1.2em;
+            color: #aaccff;
+            margin-bottom: 15px;
+        }
+
+        .sidebar {
+            flex: 1;
+            min-width: 300px;
+            background: rgba(0, 10, 40, 0.7);
+            padding: 20px;
+            border-radius: 12px;
+            border: 2px solid #4444ff;
+            text-align: left;
+        }
+
+        .main {
+            flex: 2;
+            min-width: 500px;
+            background: rgba(0, 10, 40, 0.7);
+            padding: 20px;
+            border-radius: 12px;
+            border: 2px solid #4444ff;
+        }
+
+        h2 {
+            color: #44aaff;
+            margin-bottom: 15px;
+            text-align: center;
+            font-size: 1.5em;
+        }
+
+        .teams {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            justify-content: center;
+        }
+
+        .team {
+            padding: 12px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 2px solid transparent;
+            font-weight: bold;
+            min-width: 120px;
+            text-align: center;
+        }
+
+        .team.team-blue {
+            background: #002266;
+            color: #aaccff;
+            border-color: #4444ff;
+        }
+
+        .team.team-red {
+            background: #660022;
+            color: #ffaacc;
+            border-color: #ff4444;
+        }
+
+        .team.active {
+            box-shadow: 0 0 15px rgba(68, 68, 255, 0.7);
+            transform: scale(1.05);
+        }
+
+        .team.team-red.active {
+            box-shadow: 0 0 15px rgba(255, 68, 68, 0.7);
+        }
+
+        .instructions {
+            background: rgba(0, 20, 60, 0.6);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 0.95em;
+            line-height: 1.5;
+            border: 1px solid #4444ff;
+        }
+
+        .instructions h3 {
+            color: #44aaff;
+            margin-bottom: 10px;
+        }
+
+        .rules {
+            margin-top: 10px;
+            padding-left: 20px;
+        }
+
+        .rules li {
+            margin-bottom: 8px;
+        }
+
+        .strategies {
+            margin-bottom: 20px;
+        }
+
+        .strategy-group {
+            margin-bottom: 15px;
+        }
+
+        .strategy-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #aaccff;
+            font-weight: bold;
+        }
+
+        select {
+            width: 100%;
+            padding: 10px;
+            border-radius: 6px;
+            background: #001133;
+            color: #aaccff;
+            border: 1px solid #4444ff;
+        }
+
+        .action-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        button {
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            background: #0044aa;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+            font-size: 1em;
+        }
+
+        button:hover {
+            background: #0055cc;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button#resetBtn {
+            background: #aa0044;
+        }
+
+        button#resetBtn:hover {
+            background: #cc0055;
+        }
+
+        .grid {
+            display: inline-grid;
+            grid-template-columns: repeat(18, 25px);
+            grid-template-rows: repeat(14, 25px);
+            gap: 2px;
+            background: #001133;
+            padding: 15px;
+            border-radius: 8px;
+            border: 2px solid #4444ff;
+            margin: 0 auto;
+        }
+
+        .cell {
+            width: 25px;
+            height: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            border-radius: 3px;
+            background: #002244;
+            border: 1px solid #003366;
+        }
+
+        .cell.dead {
+            background: #001133;
+        }
+
+        .cell.team-blue {
+            background: #0066ff;
+            color: white;
+            box-shadow: 0 0 8px #0066ff;
+        }
+
+        .cell.team-red {
+            background: #ff3366;
+            color: white;
+            box-shadow: 0 0 8px #ff3366;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin: 20px 0;
+        }
+
+        .stat {
+            text-align: center;
+            padding: 15px;
+            border-radius: 8px;
+            background: rgba(0, 20, 60, 0.6);
+            min-width: 120px;
+            border: 1px solid #4444ff;
+        }
+
+        .stat.team-blue {
+            border-color: #0066ff;
+        }
+
+        .stat.team-red {
+            border-color: #ff3366;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            margin-bottom: 8px;
+            color: #aaccff;
+        }
+
+        .stat-number {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #44ffaa;
+        }
+
+        .generation-display {
+            font-size: 1.3em;
+            margin: 20px 0;
+            padding: 12px;
+            background: rgba(0, 20, 60, 0.6);
+            border-radius: 8px;
+            display: inline-block;
+            border: 1px solid #4444ff;
+            color: #44aaff;
+        }
+
+        .log {
+            height: 150px;
+            overflow-y: auto;
+            background: #000;
+            padding: 10px;
+            border: 1px solid #333;
+            border-radius: 4px;
+            font-size: 11px;
+            text-align: left;
+            line-height: 1.2;
+            margin-top: 20px;
+            background: #001133;
+            color: #aaccff;
+        }
+
+        .log::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .log::-webkit-scrollbar-track {
+            background: #111;
+        }
+
+        .log::-webkit-scrollbar-thumb {
+            background: #4444ff;
+        }
+
+        .win-message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 10, 40, 0.95);
+            padding: 30px;
+            border-radius: 15px;
+            border: 3px solid #44ffaa;
+            box-shadow: 0 0 30px rgba(68, 255, 170, 0.7);
+            z-index: 100;
+            text-align: center;
+            display: none;
+        }
+
+        .win-message h2 {
+            color: #44ffaa;
+            font-size: 2em;
+            margin-bottom: 20px;
+        }
+
+        .win-message button {
+            margin-top: 20px;
+            background: #00aa44;
+        }
+
+        @media (max-width: 900px) {
+            .container {
+                flex-direction: column;
+            }
+
+            .grid {
+                grid-template-columns: repeat(14, 20px);
+                grid-template-rows: repeat(10, 20px);
+            }
+
+            .cell {
+                width: 20px;
+                height: 20px;
+                font-size: 10px;
+            }
+
+            h1 {
+                font-size: 2em;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>Estratégia Celular com Dilema do Prisioneiro</h1>
+            <div class="subtitle">Movimente células e use estratégias para dominar o tabuleiro</div>
+        </header>
+
+        <div class="sidebar">
+            <h2>Controles</h2>
+
+            <div class="teams">
+                <div class="team team-blue active" onclick="selectTeam('blue')">
+                    Time Azul
+                </div>
+                <div class="team team-red" onclick="selectTeam('red')">
+                    Time Vermelho
+                </div>
+            </div>
+
+            <div class="instructions">
+                <h3>Como Jogar:</h3>
+                <ol class="rules">
+                    <li>Selecione seu time (azul ou vermelho)</li>
+                    <li>Clique em uma célula viva para selecioná-la</li>
+                    <li>Clique em uma célula vazia para movê-la</li>
+                    <li>Escolha estratégias para cada time</li>
+                    <li>Avance as gerações para ver as interações</li>
+                </ol>
+            </div>
+
+            <div class="strategies">
+                <div class="strategy-group">
+                    <label for="strategyBlue">Estratégia Azul:</label>
+                    <select id="strategyBlue">
+                        <option value="cooperate">Sempre Cooperar</option>
+                        <option value="defect">Sempre Competir</option>
+                        <option value="tit-for-tat">Tit-for-Tat</option>
+                        <option value="random">Aleatório</option>
+                    </select>
+                </div>
+
+                <div class="strategy-group">
+                    <label for="strategyRed">Estratégia Vermelha:</label>
+                    <select id="strategyRed">
+                        <option value="cooperate">Sempre Cooperar</option>
+                        <option value="defect" selected>Sempre Competir</option>
+                        <option value="tit-for-tat">Tit-for-Tat</option>
+                        <option value="random">Aleatório</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="action-buttons">
+                <button onclick="nextGeneration()">Próxima Geração</button>
+                <button onclick="autoPlay()" id="autoBtn">Execução Automática</button>
+                <button onclick="reset()" id="resetBtn">Reiniciar</button>
+                <button onclick="fillRandom()">Preenchimento Aleatório</button>
+            </div>
+
+            <div class="generation-display">
+                Geração: <span id="generation">0</span>
+            </div>
+
+            <div class="stats">
+                <div class="stat team-blue">
+                    <div class="stat-label">Células Azuis</div>
+                    <div class="stat-number" id="countBlue">0</div>
+                </div>
+                <div class="stat team-red">
+                    <div class="stat-label">Células Vermelhas</div>
+                    <div class="stat-number" id="countRed">0</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="main">
+            <h2>Campo de Batalha</h2>
+            <div class="grid" id="grid"></div>
+
+            <div class="log" id="log">
+                <div>Bem-vindo ao Jogo de Estratégia Celular!</div>
+                <div>Selecione uma célula e depois um espaço vazio para movê-la.</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="win-message" id="winMessage">
+        <h2 id="winText">Parabéns! Você venceu!</h2>
+        <p>O jogo chegou ao fim após <span id="finalGeneration">0</span> gerações.</p>
+        <button onclick="reset()">Jogar Novamente</button>
+    </div>
+
+    <script>
+        const GRID_WIDTH = 18;
+        const GRID_HEIGHT = 14;
+        let grid = [];
+        let generation = 0;
+        let currentTeam = 'blue';
+        let autoInterval = null;
+        let gameActive = true;
+        let selectedCell = null;
+        let interactionHistory = {};
+
+        const strategies = {
+            cooperate: {
+                name: "Sempre Cooperar",
+                decide: () => true
+            },
+            defect: {
+                name: "Sempre Competir",
+                decide: () => false
+            },
+            'tit-for-tat': {
+                name: "Tit-for-Tat",
+                decide: (history) => {
+                    if (history.length === 0) return true;
+                    return history[history.length - 1].opponentCooperated;
+                }
+            },
+            random: {
+                name: "Aleatório",
+                decide: () => Math.random() > 0.5
+            }
+        };
+
+        function init() {
+            const gridEl = document.getElementById('grid');
+            gridEl.innerHTML = '';
+            grid = [];
+
+            for (let y = 0; y < GRID_HEIGHT; y++) {
+                grid[y] = [];
+                for (let x = 0; x < GRID_WIDTH; x++) {
+                    const cell = {
+                        x, y, alive: false, team: null, element: null
+                    };
+
+                    const cellEl = document.createElement('div');
+                    cellEl.className = 'cell dead';
+                    cellEl.onclick = () => handleCellClick(x, y);
+
+                    cell.element = cellEl;
+                    grid[y][x] = cell;
+                    gridEl.appendChild(cellEl);
+                }
+            }
+            //updateStats();
+        }
+
+        function selectTeam(team) {
+            if (!gameActive) return;
+            currentTeam = team;
+            document.querySelectorAll('.team').forEach(t => t.classList.remove('active'));
+            document.querySelector(`.team-${team}`).classList.add('active');
+
+            // Desselecionar qualquer célula selecionada ao trocar de time
+            if (selectedCell) {
+                selectedCell.element.style.boxShadow = '';
+                selectedCell = null;
+            }
+
+            addToLog(`Time alterado para ${team === 'blue' ? 'Azul' : 'Vermelho'}`);
+        }
+
+        function handleCellClick(x, y) {
+            if (!gameActive) return;
+
+            const cell = grid[y][x];
+
+            if (selectedCell) {
+                // Tentativa de mover para esta célula
+                if (!cell.alive) {
+                    moveCell(selectedCell, cell);
+                    selectedCell.element.style.boxShadow = '';
+                    selectedCell = null;
+                } else {
+                    // Desselecionar célula atual e selecionar a nova
+                    selectedCell.element.style.boxShadow = '';
+                    selectedCell = cell;
+                    selectedCell.element.style.boxShadow = '0 0 10px #ffff00';
+                    addToLog(`Célula ${teamName(cell.team)} selecionada`);
+                }
+            } else if (cell.alive && cell.team === currentTeam) {
+                // Selecionar esta célula
+                selectedCell = cell;
+                selectedCell.element.style.boxShadow = '0 0 10px #ffff00';
+                addToLog(`Célula ${teamName(cell.team)} selecionada`);
+            }
+        }
+
+        function moveCell(fromCell, toCell) {
+            toCell.alive = true;
+            toCell.team = fromCell.team;
+            updateCellDisplay(toCell);
+
+            fromCell.alive = false;
+            fromCell.team = null;
+            updateCellDisplay(fromCell);
+
+            addToLog(`Célula movida para (${toCell.x}, ${toCell.y})`);
+            updateStats();
+        }
+
+        function updateCellDisplay(cell) {
+            if (cell.alive) {
+                cell.element.className = `cell team-${cell.team}`;
+                cell.element.textContent = '•';
+            } else {
+                cell.element.className = 'cell dead';
+                cell.element.textContent = '';
+            }
+        }
+
+        function getMooreNeighbors(x, y) {
+            const neighbors = [];
+            for (let dy = -1; dy <= 1; dy++) {
+                for (let dx = -1; dx <= 1; dx++) {
+                    if (dx === 0 && dy === 0) continue;
+                    const nx = x + dx, ny = y + dy;
+                    if (nx >= 0 && nx < GRID_WIDTH && ny >= 0 && ny < GRID_HEIGHT) {
+                        neighbors.push(grid[ny][nx]);
+                    }
+                }
+            }
+            return neighbors;
+        }
+
+        function getVonNeumannNeighbors(x, y) {
+            const neighbors = [];
+            const directions = [[0, -1], [0, 1], [-1, 0], [1, 0]];
+
+            for (const [dx, dy] of directions) {
+                const nx = x + dx, ny = y + dy;
+                if (nx >= 0 && nx < GRID_WIDTH && ny >= 0 && ny < GRID_HEIGHT) {
+                    neighbors.push(grid[ny][nx]);
+                }
+            }
+            return neighbors;
+        }
+
+        function updateStats() {
+            const countBlue = countCells('blue');
+            const countRed = countCells('red');
+
+            document.getElementById('countBlue').textContent = countBlue;
+            document.getElementById('countRed').textContent = countRed;
+            document.getElementById('generation').textContent = generation;
+
+            // Verifica se há um vencedor
+            if (countBlue === 0 && countRed > 0) {
+                endGame("Vermelho");
+            } else if (countRed === 0 && countBlue > 0) {
+                endGame("Azul");
+            } else if (countBlue === 0 && countRed === 0) {
+                endGame("Empate");
+            }
+        }
+
+        function countCells(team) {
+            let count = 0;
+            for (let y = 0; y < GRID_HEIGHT; y++) {
+                for (let x = 0; x < GRID_WIDTH; x++) {
+                    if (grid[y][x].alive && grid[y][x].team === team) count++;
+                }
+            }
+            return count;
+        }
+
+        function addToLog(message) {
+            const logEl = document.getElementById('log');
+            logEl.innerHTML += `<div>${message}</div>`;
+            logEl.scrollTop = logEl.scrollHeight;
+        }
+
+        function endGame(winner) {
+            gameActive = false;
+            const winMessage = document.getElementById('winMessage');
+            const winText = document.getElementById('winText');
+            const finalGeneration = document.getElementById('finalGeneration');
+
+            if (winner === "Empate") {
+                winText.textContent = "Empate! Ninguém venceu.";
+            } else {
+                winText.textContent = `Time ${winner} venceu!`;
+            }
+
+            finalGeneration.textContent = generation;
+            winMessage.style.display = 'block';
+
+            if (autoInterval) {
+                clearInterval(autoInterval);
+                autoInterval = null;
+                document.getElementById('autoBtn').textContent = 'Execução Automática';
+            }
+
+            addToLog(`Fim de jogo! Time ${winner} venceu!`);
+        }
+
+        function nextGeneration() {
+            if (!gameActive) return;
+
+            generation++;
+            addToLog(`--- Geração ${generation} ---`);
+
+            // Aplicar regras do Jogo da Vida
+            applyGameOfLifeRules();
+
+            // Executar interações do Dilema do Prisioneiro
+            executePrisonersDilemma();
+
+            updateStats();
+        }
+
+        function applyGameOfLifeRules() {
+            const changes = [];
+
+            for (let y = 0; y < GRID_HEIGHT; y++) {
+                for (let x = 0; x < GRID_WIDTH; x++) {
+                    const cell = grid[y][x];
+                    const neighbors = getMooreNeighbors(x, y);
+                    const liveNeighbors = neighbors.filter(n => n.alive).length;
+
+                    if (cell.alive) {
+                        // Regras do Jogo da Vida:
+                        // 1. Qualquer célula viva com menos de dois vizinhos vivos morre de solidão
+                        // 2. Qualquer célula viva com mais de três vizinhos vivos morre de superpopulação
+                        if (liveNeighbors < 2 || liveNeighbors > 3) {
+                            changes.push({ x, y, alive: false, team: null });
+                        }
+                    } else {
+                        // 3. Qualquer célula morta com exatamente três vizinhos vivos se torna uma célula viva
+                        if (liveNeighbors === 3) {
+                            // Determinar time pela maioria dos vizinhos
+                            const teamCounts = { blue: 0, red: 0 };
+                            neighbors.filter(n => n.alive).forEach(n => {
+                                teamCounts[n.team]++;
+                            });
+                            const newTeam = teamCounts.blue > teamCounts.red ? 'blue' : 'red';
+                            changes.push({ x, y, alive: true, team: newTeam });
+                        }
+                    }
+                }
+            }
+
+            // Aplicar mudanças
+            changes.forEach(change => {
+                const cell = grid[change.y][change.x];
+                cell.alive = change.alive;
+                cell.team = change.team;
+                updateCellDisplay(cell);
+            });
+
+            if (changes.length > 0) {
+                addToLog(`Jogo da Vida: ${changes.filter(c => c.alive).length} nascimentos, ${changes.filter(c => !c.alive).length} mortes`);
+            }
+        }
+
+        function executePrisonersDilemma() {
+            let interactionCount = 0;
+
+            for (let y = 0; y < GRID_HEIGHT; y++) {
+                for (let x = 0; x < GRID_WIDTH; x++) {
+                    const cell = grid[y][x];
+                    if (!cell.alive) continue;
+
+                    // Interagir com vizinhos de Von Neumann (cima, baixo, esquerda, direita)
+                    const neighbors = getVonNeumannNeighbors(x, y);
+
+                    for (const neighbor of neighbors) {
+                        if (neighbor.alive && neighbor.team !== cell.team) {
+                            // Executar dilema do prisioneiro entre células de times diferentes
+                            interactCells(cell, neighbor);
+                            interactionCount++;
+                        }
+                    }
+                }
+            }
+
+            if (interactionCount > 0) {
+                addToLog(`Dilema do Prisioneiro: ${interactionCount} interações`);
+            }
+        }
+
+        function interactCells(cell1, cell2) {
+            const strategy1 = document.getElementById(`strategy${cell1.team.charAt(0).toUpperCase() + cell1.team.slice(1)}`).value;
+            const strategy2 = document.getElementById(`strategy${cell2.team.charAt(0).toUpperCase() + cell2.team.slice(1)}`).value;
+
+            // Obter histórico de interações
+            const historyKey = `${cell1.x},${cell1.y}-${cell2.x},${cell2.y}`;
+            const reverseHistoryKey = `${cell2.x},${cell2.y}-${cell1.x},${cell1.y}`;
+
+            const history1 = interactionHistory[historyKey] || [];
+            const history2 = interactionHistory[reverseHistoryKey] || [];
+
+            // Decidir ações
+            const action1 = strategies[strategy1].decide(history1);
+            const action2 = strategies[strategy2].decide(history2);
+
+            // Calcular recompensas
+            let score1 = 0, score2 = 0;
+
+            if (action1 && action2) {
+                // Ambos cooperam
+                score1 = score2 = 3;
+            } else if (action1 && !action2) {
+                // Célula 1 coopera, célula 2 trai
+                score1 = 0;
+                score2 = 5;
+            } else if (!action1 && action2) {
+                // Célula 1 trai, célula 2 coopera
+                score1 = 5;
+                score2 = 0;
+            } else {
+                // Ambos traem
+                score1 = score2 = 1;
+            }
+
+            // Registrar interação no histórico
+            history1.push({
+                myAction: action1,
+                opponentCooperated: action2,
+                myPoints: score1
+            });
+
+            history2.push({
+                myAction: action2,
+                opponentCooperated: action1,
+                myPoints: score2
+            });
+
+            interactionHistory[historyKey] = history1;
+            interactionHistory[reverseHistoryKey] = history2;
+
+            // Aplicar efeitos visuais baseados no resultado
+            if (score1 > score2) {
+                cell1.element.style.animation = 'pulse 0.5s';
+                setTimeout(() => cell1.element.style.animation = '', 500);
+            } else if (score2 > score1) {
+                cell2.element.style.animation = 'pulse 0.5s';
+                setTimeout(() => cell2.element.style.animation = '', 500);
+            }
+        }
+
+        function autoPlay() {
+            if (!gameActive) return;
+
+            if (autoInterval) {
+                clearInterval(autoInterval);
+                autoInterval = null;
+                document.getElementById('autoBtn').textContent = 'Execução Automática';
+            } else {
+                autoInterval = setInterval(nextGeneration, 1000);
+                document.getElementById('autoBtn').textContent = 'Parar';
+            }
+        }
+
+        function reset() {
+            if (autoInterval) {
+                clearInterval(autoInterval);
+                autoInterval = null;
+            }
+
+            generation = 0;
+            gameActive = true;
+            selectedCell = null;
+            interactionHistory = {};
+            document.getElementById('winMessage').style.display = 'none';
+            document.getElementById('autoBtn').textContent = 'Execução Automática';
+            document.getElementById('log').innerHTML = '<div>Bem-vindo ao Jogo de Estratégia Celular!</div><div>Selecione uma célula e depois um espaço vazio para movê-la.</div>';
+
+            init();
+        }
+
+        function fillRandom() {
+            if (!gameActive) return;
+
+            for (let y = 0; y < GRID_HEIGHT; y++) {
+                for (let x = 0; x < GRID_WIDTH; x++) {
+                    // 20% de chance de ter uma célula em cada posição
+                    if (Math.random() < 0.2) {
+                        grid[y][x].alive = true;
+                        grid[y][x].team = Math.random() < 0.5 ? 'blue' : 'red';
+                        updateCellDisplay(grid[y][x]);
+                    } else {
+                        grid[y][x].alive = false;
+                        grid[y][x].team = null;
+                        updateCellDisplay(grid[y][x]);
+                    }
+                }
+            }
+
+            updateStats();
+            addToLog("Tabuleiro preenchido aleatoriamente");
+        }
+
+        function teamName(team) {
+            return team === 'blue' ? 'Azul' : 'Vermelha';
+        }
+
+        // Inicializar jogo
+        init();
+
+        // Adicionar estilo de animação
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes pulse {
+                0% { transform: scale(1); }
+                50% { transform: scale(1.2); }
+                100% { transform: scale(1); }
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+
+</html>
